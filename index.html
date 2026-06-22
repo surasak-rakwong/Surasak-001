@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap');
+        
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background: radial-gradient(circle at top right, #0f172a, #000000); 
+            color: #ffffff; 
+            margin: 0; font-size: 121%;
+        }
+        
+        #navbar { 
+            width: 100%; 
+            background: rgba(255, 255, 255, 0.03); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px);
+            padding: 24px 48px; display: flex; align-items: center; gap: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.4);
+            position: sticky; top: 0; z-index: 10;
+        }
+        
+        .nav-btn { 
+            padding: 10px 24px; border-radius: 26px; cursor: pointer; font-weight: 600; 
+            font-size: 15.4px; transition: all 0.4s ease; color: #fff; background: rgba(255,255,255,0.05); 
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.1); box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+        .nav-btn.active { background: #3b82f6; color: #fff; box-shadow: 0 0 35px rgba(59, 130, 246, 0.8); border: 1px solid rgba(255,255,255,0.3); }
+        
+        #main-content { padding: 48px; }
+        
+        .one-card { 
+            background: rgba(255, 255, 255, 0.03); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 28px; padding: 32px 24px; 
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .data-label { color: #cbd5e1; font-size: 12.1px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+        .data-value { font-size: clamp(17.6px, 1.65vw, 30.8px); font-weight: 700; color: #fff; margin-top: 8px; text-shadow: 0 0 20px rgba(255,255,255,0.6); }
+        
+        th { color: #e2e8f0; font-size: 12.1px; font-weight: 800; padding: 20px 16px; text-transform: uppercase; }
+        td { padding: 20px 16px; font-size: 15.4px; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        
+        .ot-row { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .h-fixed { height: 400px; }
+    </style>
+</head>
+<body>
+
+    <nav id="navbar">
+        <h2 class="text-2.2xl font-bold mr-6 tracking-tight">Performance</h2>
+        <div class="flex overflow-x-auto gap-3" id="nav-container">
+            <button class="nav-btn active" onclick="selectData('all', this)">📊 ภาพรวมทั้งหมด</button>
+            <button class="nav-btn" onclick="selectData('sorted', this)">📈 โอทีรวม (มากไปน้อย)</button>
+            <button class="nav-btn" onclick="selectData('0', this)">ม.ค.</button>
+            <button class="nav-btn" onclick="selectData('1', this)">ก.พ.</button>
+            <button class="nav-btn" onclick="selectData('2', this)">มี.ค.</button>
+            <button class="nav-btn" onclick="selectData('3', this)">เม.ย.</button>
+            <button class="nav-btn" onclick="selectData('4', this)">พ.ค.</button>
+            <button class="nav-btn" onclick="selectData('5', this)">มิ.ย.</button>
+        </div>
+    </nav>
+
+    <main id="main-content">
+        <header class="mb-10">
+            <h1 class="text-5.5xl font-extrabold tracking-tighter text-white" style="text-shadow: 0 0 20px rgba(255,255,255,0.3);">Labor Performance 2026</h1>
+            <p class="text-[#cbd5e1] mt-2 text-1.1xl font-medium">Dashboard System</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
+            <div class="one-card"><p class="data-label">ยอดขายรวม</p><h3 id="kpi-sales" class="data-value">0</h3></div>
+            <div class="one-card"><p class="data-label">ค่าแรงรวม</p><h3 id="kpi-wage" class="data-value">0</h3></div>
+            <div class="one-card"><p class="data-label">โอทีรวม</p><h3 id="kpi-ot" class="data-value text-[#fbbf24]" style="text-shadow: 0 0 15px rgba(251,191,36,0.6);">0</h3></div>
+            <div class="one-card"><p class="data-label">% ต่อยอดขาย</p><h3 id="kpi-ratio" class="data-value text-[#3b82f6]" style="text-shadow: 0 0 15px rgba(59,130,246,0.6);">0%</h3></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+            <div class="one-card h-fixed"><h4 class="font-bold mb-6 text-1.1xl">แนวโน้มยอดขาย</h4><canvas id="mainChart"></canvas></div>
+            <div class="one-card h-fixed overflow-y-auto"><h4 class="font-bold mb-6 text-1.1xl">โอทีรายแผนก</h4><div style="height: 600px;"><canvas id="otBarChart"></canvas></div></div>
+            <div class="one-card h-fixed flex flex-col"><h4 class="font-bold mb-6 text-1.1xl">รายละเอียดโอที</h4><div id="ot-list" class="overflow-y-auto pr-2"></div></div>
+        </div>
+
+        <div id="weeklyDetail" class="one-card mb-10 hidden">
+            <h4 id="weeklyTitle" class="font-bold mb-6 text-1.1xl">รายละเอียด OT รายสัปดาห์</h4>
+            <div class="overflow-x-auto"><table class="w-full text-left"><thead id="weeklyHead"></thead><tbody id="weeklyBody"></tbody></table></div>
+        </div>
+
+        <div class="one-card overflow-hidden">
+            <div class="overflow-x-auto"><table class="w-full text-left"><thead><tr><th>เดือน</th><th class="text-right">คน</th><th class="text-right">ค่าแรง</th><th class="text-right">โอที</th><th class="text-right">อื่นๆ</th><th class="text-right">รวม</th><th class="text-right">OT/Wage</th><th class="text-right">ยอดขาย</th><th class="text-right">% ยอดขาย</th></tr></thead><tbody id="tableBody"></tbody></table></div>
+        </div>
+    </main>
+
+    <script>
+        const summaryData = [{m: "ม.ค. 69", p: 452, w: 5207808, ot: 1171653.57, oth: 1500, s: 47223072.26}, {m: "ก.พ. 69", p: 441, w: 4687964.5, ot: 1655419.68, oth: 500, s: 50315495.22}, {m: "มี.ค. 69", p: 436, w: 4930802.67, ot: 1238560.2, oth: 0, s: 48758827.64}, {m: "เม.ย. 69", p: 447, w: 4935786.34, ot: 1734215.68, oth: 500, s: 49081210.70}, {m: "พ.ค. 69", p: 446, w: 4996757, ot: 1183655.55, oth: 0, s: 48906204.65}, {m: "มิ.ย. 69", p: 442, w: 3747567.75, ot: 0, oth: 0, s: 20806055.39}];
+        const otData = [{dept: "บุคคล/จป.", val: [9752, 9894, 10286, 10594, 10059, 0]}, {dept: "การเงิน", val: [3600, 31226, 2813, 2475, 3584, 0]}, {dept: "บัญชี", val: [33312, 6525, 29980, 26904, 29701, 0]}, {dept: "จัดซื้อ", val: [11772, 9531, 9872, 8662, 8188, 0]}, {dept: "ประสานงานขาย", val: [6839, 7573, 7401, 5282, 6829, 0]}, {dept: "ขายออนไลน์", val: [2284, 3509, 4044, 3666, 4102, 0]}, {dept: "คลังสินค้า", val: [91915.02, 118124.64, 81005.89, 76698.15, 74671.64, 0]}, {dept: "ขนส่ง", val: [65134, 75343, 61400, 49969, 53755, 0]}, {dept: "QA ประกันคุณภาพ", val: [21654, 24345, 24586, 14229, 17668, 0]}, {dept: "QC", val: [41934.13, 63624.38, 61091.88, 63268.5, 42260.5, 0]}, {dept: "แม่บ้าน", val: [11265.88, 17461.89, 15636.64, 22203.51, 12335.26, 0]}, {dept: "วิศวกรรม", val: [37532, 31256, 38935, 26183, 28190, 0]}, {dept: "RD", val: [5994, 9039, 14033, 6643, 9067, 0]}, {dept: "PD (รายเดือน)", val: [70266, 110418, 98476, 130701, 102857, 0]}, {dept: "ไข่เค็ม", val: [30585.51, 30783.88, 18831.38, 19915.63, 16252, 0]}, {dept: "ห้องไข่", val: [123544.81, 121529.62, 123345.94, 115437.3, 58080.94, 0]}, {dept: "Top Seal", val: [15976.88, 25552, 17577, 31842, 19602, 0]}, {dept: "เซเว่น", val: [50066.88, 97012.15, 38995.15, 192196.29, 113384.04, 0]}, {dept: "ทองหยิบ", val: [18812.26, 19775.51, 5060.13, 37736.4, 16705.41, 0]}, {dept: "ทองหยอด", val: [14804.64, 29471.38, 15869.4, 38529.28, 30597.52, 0]}, {dept: "เม็ดขนุน", val: [17194.28, 20207.26, 16635.04, 55904.41, 27517.15, 0]}, {dept: "ฝอยทอง", val: [151430.8, 122285.43, 116578.17, 99606.39, 72796.53, 0]}, {dept: "นับหยอด", val: [29731.26, 51046.03, 29935.64, 39795.89, 28754.15, 0]}, {dept: "ห้องแพ็คฝอย", val: [92348.06, 103682.28, 108849.28, 103195.53, 49975.15, 0]}, {dept: "บัวหิมะ", val: [39659.4, 175823.55, 52809.66, 133795.16, 141902.13, 0]}, {dept: "เบเกอรี่", val: [3836, 9207, 3767, 3976, 6767, 0]}, {dept: "วุ้น", val: [59023.68, 100059.98, 74870.82, 153813.83, 96923.05, 0]}, {dept: "ขึ้นรูป", val: [89587.45, 194180.2, 119847.68, 203238.03, 76135.19, 0]}, {dept: "กวน", val: [21797.63, 36933.5, 36027.5, 57755.38, 24995.89, 0]}];
+        
+        let mainChart, otBarChart;
+        function selectData(val, btn) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            update(val);
+        }
+
+        function update(val) {
+            const juneWeeklyData = [
+                ["บุคคล/จป.", 0, 1378.13, 1146.88, 1181.25, 0], ["การเงิน", 0, 925, 2081.25, 0, 0], ["บัญชี", 0, 14265.63, 10353.13, 1684.38, 0], ["จัดซื้อ", 0, 1678.13, 1490.63, 784.38, 0], ["ประสานงานขาย", 0, 1931.25, 896.88, 328.13, 0], ["ขายออนไลน์", 0, 653.13, 475, 184.38, 0], ["คลังสินค้า", 0, 13256.25, 13158.88, 10477.63, 0], ["ขนส่ง", 0, 8199.63, 9679.69, 8223.25, 0], ["QA ประกันคุณภาพ", 0, 275, 1590.63, 1125, 0], ["QC", 0, 6847.13, 11369.26, 10881.01, 0], ["แม่บ้าน", 0, 2941.13, 5056.88, 2545.88, 0], ["วิศวกรรม", 0, 3938.76, 3610.25, 3422.88, 0], ["RD", 0, 3677.38, 2012.25, 802.38, 0], ["PD (รายเดือน)", 0, 8393.75, 21378.13, 10131.25, 0], ["ไข่เค็ม", 0, 313.88, 802.13, 906.75, 0], ["ห้องไข่", 0, 4464, 6684.38, 14577.75, 0], ["Top Seal", 0, 1185.75, 6033.38, 5963.63, 0], ["เซเว่น", 0, 9509.25, 6486.76, 3557.25, 0], ["ทองหยิบ", 0, 3069, 2824.88, 837, 0], ["ทองหยอด", 0, 4359.38, 2545.88, 4847.63, 0], ["เม็ดขนุน", 0, 2022.76, 2057.63, 1953, 0], ["ฝอยทอง", 0, 5638.13, 7300.51, 6114.76, 0], ["นับหยอด", 0, 2243.63, 2999.26, 2266.88, 0], ["ห้องแพ็คฝอย", 0, 5091.75, 7219.13, 6591.38, 0], ["บัวหิมะ", 0, 22110.75, 31980.38, 12764.25, 0], ["เบเกอรี่", 0, 2894.63, 2266.88, 4185, 0], ["วุ้น", 0, 3568.88, 23610.38, 18483.75, 0], ["ขึ้นรูป", 0, 5301, 52905.38, 53509.88, 0], ["กวน", 0, 1708.88, 11171.63, 10009.13, 0]
+            ];
+            
+            const juneOTTotal = juneWeeklyData.reduce((sum, row) => sum + row.slice(1).reduce((a, b) => a + b, 0), 0);
+            summaryData[5].ot = juneOTTotal;
+            otData.forEach((deptData, idx) => { deptData.val[5] = juneWeeklyData[idx].slice(1).reduce((a, b) => a + b, 0); });
+
+            let d = [], otSum = [], labels = [];
+            if(val === 'all') { d = [...summaryData]; otSum = otData.map(i => ({dept: i.dept, v: i.val.reduce((a,b)=>a+b,0)})); labels = summaryData.map(i => i.m.replace(' 69', '')); }
+            else if(val === 'sorted') { d = [...summaryData]; otSum = otData.map(i => ({dept: i.dept, v: i.val.reduce((a,b)=>a+b,0)})).sort((a, b) => b.v - a.v); labels = summaryData.map(i => i.m.replace(' 69', '')); }
+            else { let i = parseInt(val); d = [summaryData[i]]; otSum = otData.map(j => ({dept: j.dept, v: j.val[i]})); labels = [summaryData[i].m.replace(' 69', '')]; }
+            
+            const sW = d.reduce((a,b)=>a+b.w,0), sOT = otSum.reduce((a,b)=>a+b.v,0), sOth = d.reduce((a,b)=>a+b.oth,0), sS = d.reduce((a,b)=>a+b.s,0);
+            document.getElementById('kpi-sales').innerText = sS.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('kpi-wage').innerText = (sW+sOT+sOth).toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('kpi-ot').innerText = sOT.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('kpi-ratio').innerText = (sS > 0 ? (((sW+sOT+sOth)/sS)*100).toFixed(2) : 0) + '%';
+            document.getElementById('tableBody').innerHTML = d.map(i => { const totalW = i.w+i.ot+i.oth; return `<tr><td class="font-bold">${i.m}</td><td class="text-right">${i.p.toLocaleString()}</td><td class="text-right">${i.w.toLocaleString(undefined, {minimumFractionDigits: 2})}</td><td class="text-right">${i.ot.toLocaleString(undefined, {minimumFractionDigits: 2})}</td><td class="text-right">${i.oth.toLocaleString(undefined, {minimumFractionDigits: 2})}</td><td class="text-right">${totalW.toLocaleString(undefined, {minimumFractionDigits: 2})}</td><td class="text-right">${i.w > 0 ? (i.ot/i.w*100).toFixed(2) : 0}%</td><td class="text-right">${i.s.toLocaleString(undefined, {minimumFractionDigits: 2})}</td><td class="text-right font-bold text-[#3b82f6]">${i.s > 0 ? (totalW/i.s*100).toFixed(2) : 0}%</td></tr>`; }).join('');
+            document.getElementById('ot-list').innerHTML = otSum.map(i => `<div class="ot-row"><span class="text-sm font-medium">${i.dept}</span><span class="font-semibold text-[#fbbf24]">${i.v.toLocaleString(undefined, {minimumFractionDigits: 2})}</span></div>`).join('');
+            
+            const weeklyDetail = document.getElementById('weeklyDetail');
+            if(val === '4' || val === '5') {
+                weeklyDetail.classList.remove('hidden');
+                document.getElementById('weeklyTitle').innerText = (val === '4') ? "รายละเอียด OT รายสัปดาห์ (พ.ค.)" : "รายละเอียด OT รายสัปดาห์ (มิ.ย.)";
+                document.getElementById('weeklyHead').innerHTML = `<tr><th>แผนก</th><th class="text-right">W0</th><th class="text-right">W1</th><th class="text-right">W2</th><th class="text-right">W3</th><th class="text-right">W4</th></tr>`;
+                const baseValue = (val === '4') ? 1183655.55 : 1249189.25;
+                const weeklyData = (val === '4') ? [["บุคคล/จป.", 1600, 2112.5, 2637.5, 1312.5, 2396.5], ["การเงิน", 231.25, 1502.75, 925, 925, 0], ["บัญชี", 1681.25, 11137.5, 9775, 2737.5, 4369.75], ["จัดซื้อ", 0, 1915.63, 3009.38, 1037.5, 2225.49], ["ประสานงานขาย", 2096.88, 1206.25, 1081.25, 1340.63, 1103.99], ["ขายออนไลน์", 0, 1009.38, 1251.56, 831.25, 1009.81], ["คลังสินค้า", 2488.5, 15575.38, 18827.51, 11501.33, 26278.92], ["ขนส่ง", 1759.44, 11172.31, 12877.69, 10621.44, 17324.12], ["QA ประกันคุณภาพ", 0, 3695.83, 5440.63, 3368.75, 5162.79], ["QC", 2011.13, 8962.88, 11194.88, 5056.88, 15034.73], ["แม่บ้าน", 732.38, 2685.38, 2720.26, 2336.63, 3860.61], ["วิศวกรรม", 3128.5, 5984.25, 9193.29, 6070.92, 3813.04], ["RD", 0, 3892.5, 2586.88, 162.5, 2425.12], ["PD (รายเดือน)", 3775, 24796.88, 25184.38, 16400, 32700.74], ["ไข่เค็ม", 732.38, 2790, 3801.38, 5649.75, 3278.49], ["ห้องไข่", 5091.76, 24214.88, 13705.88, 6172.88, 8895.54], ["Top Seal", 697.5, 1604.25, 2999.25, 2790, 11511], ["เซเว่น", 11473.88, 29469.38, 12729.38, 9765, 49946.4], ["ทองหยิบ", 2371.5, 4359.38, 3243.38, 2545.88, 4185.27], ["ทองหยอด", 558.01, 5056.88, 3441, 7044.76, 14496.87], ["เม็ดขนุน", 3034.13, 8265.38, 4987.13, 3836.25, 7394.26], ["ฝอยทอง", 6847.13, 28109.26, 20890.13, 9765, 7185], ["นับหยอด", 767.25, 9416.26, 5335.88, 918.38, 12316.38], ["ห้องแพ็คฝอย", 5649.76, 13147.88, 13578.01, 6823.88, 10775.62], ["บัวหิมะ", 1116, 30341.26, 48825.01, 4905.75, 56714.11], ["เบเกอรี่", 0, 1534.5, 2882.88, 174.38, 2175.24], ["วุ้น", 2371.51, 12171.38, 15996, 17309.63, 49074.53], ["ขึ้นรูป", 348.75, 7916.63, 25784.26, 1627.51, 40458.04], ["กวน", 383.63, 6975.01, 7928.25, 2359.88, 7349.12]] : juneWeeklyData;
+                let colTotals = [0,0,0,0,0];
+                let html = weeklyData.map(r => { r.slice(1).forEach((v, i) => colTotals[i] += v); return `<tr><td class="font-bold">${r[0]}</td>${r.slice(1).map(v => `<td class="text-right">${v.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>`).join('')}</tr>`; }).join('');
+                html += `<tr class="font-bold border-t-2 border-white"><td class="p-4">รวม OT</td>${colTotals.map(v => `<td class="text-right">${v.toLocaleString(undefined, {minimumFractionDigits: 2})}<br><span class="text-[11px] text-[#fbbf24] font-bold">${((v/baseValue)*100).toFixed(2)}%</span></td>`).join('')}</tr>`;
+                document.getElementById('weeklyBody').innerHTML = html;
+            } else { weeklyDetail.classList.add('hidden'); }
+            if(mainChart) mainChart.destroy();
+            mainChart = new Chart(document.getElementById('mainChart'), { type: 'bar', data: { labels: labels, datasets: [{label: 'ยอดขาย', data: d.map(i=>i.s), type: 'line', borderColor: '#3b82f6', tension: 0.4}, {label: 'ต้นทุนรวม', data: d.map(i=>i.w+i.ot+i.oth), backgroundColor: 'rgba(255,255,255,0.1)'}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {y: {grid: {display: false}, ticks: {color: '#cbd5e1'}}, x: {grid: {display: false}, ticks: {color: '#cbd5e1'}}}} });
+            if(otBarChart) otBarChart.destroy();
+            otBarChart = new Chart(document.getElementById('otBarChart'), { type: 'bar', data: { labels: otSum.map(i => i.dept), datasets: [{ data: otSum.map(i => i.v), backgroundColor: '#fbbf24'}] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: {y: {grid: {display: false}, ticks: {color: '#cbd5e1', font: {size: 12.1}}}, x: {grid: {display: false}, ticks: {color: '#cbd5e1'}}} } });
+        }
+        update('all');
+    </script>
+</body>
+</html>
